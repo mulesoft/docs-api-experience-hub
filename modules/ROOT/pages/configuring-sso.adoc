@@ -32,7 +32,7 @@ Create and configure an application using one of these example methods:
 
 .Okta OpenID Connect
 [%collapsible]
-====
+======
 
 Create a new application for the API Experience Hub portal in the identity provider using OpenID Connect. 
 
@@ -43,31 +43,38 @@ Create a new application for the API Experience Hub portal in the identity provi
 |===
 |Field|Value
 |*App integration name*|Enter a name for the app.
-|*Grant type* |Select *Authorization Code*.
+|*Client definition*|Select *Use Okta-generated client ID*.
+|*Grant type* |In the *Core grants* section, select *Authorization Code*.
 |*Assignments* |Select *Limit access to selected groups*.
 |*Selected group(s)*|Enter the name of the group who must have access to the application.
 |===
++
+NOTE: Leave *Sign-in redirect URIs* empty. Add the redirect URIs after you create the Salesforce authentication provider.
+. Click *Save* and copy the client secret when Okta displays *Required: Copy your client secret*.
++
+IMPORTANT: Okta displays the client secret only once. Copy it before you leave the page.
 . Verify that your identity provider sends the expected claims listed in the xref:gathering-set-up-information.adoc#required-claims-and-attributes-for-sso[Required Claims and Attributes]. 
 . Configure the claims that the application sends.
 +
 For example, for OpenID Connect for Okta, configure the groups claim using these steps:
 
-.. From the *Sign On* tab, click *Edit* from the *OpenID Connect ID Token* section.
-.. From *Groups claim type*, select *Filter*. 
+.. From the *Sign On* tab, go to the *Token claims* section and expand *Show legacy configuration*.
+.. In the *Group Claims* section, click *Edit*.
+.. From *Groups claim type*, select *Filter*.
 .. From *Groups claim filter*, enter `groups`.
-.. Select *Matches regex for the expression* then enter `.*` for wildcard.
+.. Select *Matches regex*, and then enter `.*` for wildcard.
+.. Click *Save*.
 +
 image::aeh-groups-claim-filter.png["An example of the Groups Claim Filter",width=60%]
 
 . Configure an authentication provider for Salesforce using OpenID Connect.
-
 +
 You set up the auth provider or SSO settings in Salesforce with the identity provider application information.
 
 .. From the OpenID Connect application, get these configuration values:
 
 * *Client ID*
-* *Client Secret*
+* *Client Secret* (the value you copied when you saved the application)
 * *Authorize Endpoint URL*
 * *Token Endpoint URL*
 * *User Info Endpoint URL*
@@ -84,11 +91,12 @@ You set up the auth provider or SSO settings in Salesforce with the identity pro
 |*Name*| Enter a name for the provider.
 |*Consumer Key* |Enter the client ID from the identity provider.
 |*Consumer Secret*|Enter the client secret from the identity provider.
-|*Authorize Endpoint URL*| Enter `https://{domainofOktaorg}.okta.com/oauth2/v1/authorize*`.
+|*Authorize Endpoint URL*| Enter `https://{domainofOktaorg}.okta.com/oauth2/v1/authorize`.
 |*Token Endpoint URL* |Enter `https://{domainofOktaorg}.okta.com/oauth2/v1/token`.
 |*User Info Endpoint URL*|Enter `https://{domainofOktaorg}.okta.com/oauth2/v1/userinfo`.
 |*Default Scopes*  |*profile openid email groups* 
-|*Registration handler*  |*AEHPortalRegistrationHandler* 
+|*Registration Handler Type*|*Apex*
+|*Registration handler*  |*AEHPortalRegistrationHandler*
 |*Execute Registration As*  |Select an administrator user. 
 |===
 image::aeh-salesforce-auth-provider.png["An example of Salesforce Auth. Provider"]
@@ -112,6 +120,7 @@ To find the URLs:
 * For domain, go to *Setup > My Domain > Current My Domain URL*.
 
 *Map the Application to the Identity Provider for Anypoint Platform*
+
 //Note to editor: Will revisit whether the next few lines should be partials if the content is still relevant once we release a single identity in SF. 
 NOTE: Skip this step if you're configuring a new identity provider for Anypoint Platform. Go to xref:configuring-sso.adoc#step-2-add-salesforce-identity-providers[Step 2: Add Salesforce Identity Providers].
 
@@ -169,12 +178,11 @@ If the user already exists in Salesforce and uses SSO to log in to the portal, t
 image::aeh-sso-mapped-anypoint-username-attribute.png["Example of a mapped anypoint_username attribute",width=90%]
 .. Save your changes.
 
-[[add-identity-provider]]
-====
+======
 
 .Okta SAML
 [%collapsible]
-====
+======
 Create a new application for the API Experience Hub portal in the identity provider using SAML. For more information, see https://help.okta.com/oie/en-us/content/topics/apps/apps_app_integration_wizard_saml.htm[Create SAML app integrations^] in the Okta documentation.
 
 . From Okta, create a SAML application and enter a name for your SAML application in *General Settings*.
@@ -199,18 +207,14 @@ image::aeh-sso-saml-settings.png["An example of SAML Settings",width=90%]
 [%header,cols="1a,2a,3a"]
 |===
 |Name|Name format|Value
-|*first_name* |*Unspecified* |*user.firstName*
-|*last_name* |*Unspecified* |*user.lastName*
-|*email* |*Unspecified* |*user.email*
-|*groups* |*Unspecified* |*(",", getFilteredGroups({"00gdkat3p5RCvkQQC5d7", "00gdjgk337kYDxtE35d7"}, "group.name", 40))*
+|*first_name* |*Unspecified* |*user.profile.firstName*
+|*last_name* |*Unspecified* |*user.profile.lastName*
+|*email* |*Unspecified* |*user.profile.email*
+|*groups* |*Unspecified* |`user.getGroups({'group.id': {'00gyq24yq9Ce6h5aS697', '00gyq23yjmqyBgryQ697'}}).![profile.name]`
 |===
 +
-image::aeh-sso-saml-attribute-statements.png["An example of the SAML Attribute Statements",width=60%]
-+
-The example IDs, 00gdkat3p5RCvkQQC5d7 and 00gdjgk337kYDxtE35d7 correspond to the groups that you want to send. Ensure that you send all Anypoint Platform groups when you're configuring Okta in Anypoint Platform. Otherwise, the user can lose access.
-. Enable multi-valued SAML attributes when sending multiple groups in the groups claim. 
-+
-Sending groups as a comma-separated list isn't required.
+The example IDs, 00gyq24yq9Ce6h5aS697 and 00gyq23yjmqyBgryQ697, correspond to the groups that you want to send. The expression returns the `profile.name` value of every group whose ID matches one of the IDs. Ensure that you send all Anypoint Platform groups when you're configuring Okta in Anypoint Platform. Otherwise, the user can lose access. For more information about the supported expressions, see https://help.okta.com/oie/en-us/content/topics/apps/federated-claims-overview.htm[Federated claims overview^] in the Okta documentation.
+. Enable multi-valued SAML attributes. Okta sends the groups claim as a multi-valued attribute, so this step is required.
 +
 .. Navigate to *Salesforce* > *Setup*.
 .. From *Setup*, in the Quick Find box, enter `Custom Metadata Types`, and then select *Custom Metadata Types*.
@@ -251,11 +255,11 @@ image::aeh-sso-saml-setup-instructions-page.png["SAML instructions to configure 
 |===
 +
 image::aeh-sso-saml-single-sign-on-settings.png["An example of the SAML Single Sign-On Settings"]
-====
+======
 
 .Microsoft Entra ID SAML for Cloud
 [%collapsible]
-====
+======
 
 Create a new application for the API Experience Hub portal in the identity provider using Microsoft Entra ID. Microsoft Entra ID for OpenID Connect isn't supported.
 
@@ -326,9 +330,7 @@ At least one group must be associated to perform a group mapping in a later step
 API Experience Hub uses the value of the `\http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` claim as the username, which must be email-shaped for Salesforce to accept it. The Microsoft Entra ID `user.userprincipalname` attribute is email-shaped by default. If this claim is not present, API Experience Hub uses the value of the email claim instead.
 ====
 .. Save your changes.
-. Enable multi-valued SAML attributes when sending multiple groups in the groups claim. 
-+
-Sending groups as a comma-separated list isn't required.
+. Enable multi-valued SAML attributes. Microsoft Entra ID sends the groups claim as a multi-valued attribute, so this step is required.
 +
 .. Navigate to *Salesforce* > *Setup*.
 .. From *Setup*, in the Quick Find box, enter `Custom Metadata Types`, and then select *Custom Metadata Types*.
@@ -388,7 +390,7 @@ image::aeh-identity-provider-id-azure.png["An example identity provider ID in Ac
 |Execute Handler As |Select a system administrator.
 |===
 ... Save your changes.
-====
+======
 
 == Step 2: Add Salesforce Identity Providers 
 
